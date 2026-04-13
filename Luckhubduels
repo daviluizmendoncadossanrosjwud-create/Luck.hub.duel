@@ -1,0 +1,195 @@
+-- LUCK HUB DUELS MACHINE - CUSTOM NATIVE UI (MOBILE)
+local Players = game:GetService("Players")
+local LP = Players.LocalPlayer
+local UIS = game:GetService("UserInputService")
+
+-- Criando a GUI Principal
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "LuckHubDuels"
+ScreenGui.Parent = game.CoreGui
+
+-- Frame Principal (Móvel)
+local Main = Instance.new("Frame")
+Main.Name = "Main"
+Main.Parent = ScreenGui
+Main.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+Main.BorderSizePixel = 0
+Main.Position = UDim2.new(0.5, -275, 0.5, -175)
+Main.Size = UDim2.new(0, 550, 0, 350)
+Main.ClipsDescendants = true
+Main.Active = true
+Main.Draggable = true -- Faz o menu ser móvel
+
+-- Título
+local Title = Instance.new("TextLabel")
+Title.Parent = Main
+Title.Size = UDim2.new(1, 0, 0, 35)
+Title.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+Title.Text = "  LUCK HUB DUELS MACHINE"
+Title.TextColor3 = Color3.new(1, 1, 1)
+Title.TextXAlignment = Enum.TextXAlignment.Left
+Title.Font = Enum.Font.GothamBold
+Title.TextSize = 16
+
+-- Coluna Esquerda (Cheats) < apontando
+local LeftSide = Instance.new("ScrollingFrame")
+LeftSide.Parent = Main
+LeftSide.Position = UDim2.new(0, 10, 0, 45)
+LeftSide.Size = UDim2.new(0, 200, 0, 295)
+LeftSide.BackgroundTransparency = 1
+LeftSide.CanvasSize = UDim2.new(0, 0, 2, 0)
+LeftSide.ScrollBarThickness = 4
+
+local function AddToggle(name, callback)
+    local btn = Instance.new("TextButton", LeftSide)
+    btn.Size = UDim2.new(1, -10, 0, 35)
+    btn.Position = UDim2.new(0, 0, 0, (#LeftSide:GetChildren()-1) * 40)
+    btn.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+    btn.Text = name .. " [OFF]"
+    btn.TextColor3 = Color3.new(1, 1, 1)
+    btn.Font = Enum.Font.Gotham
+    btn.TextSize = 12
+    
+    local state = false
+    btn.MouseButton1Click:Connect(function()
+        state = not state
+        btn.Text = name .. (state and " [ON]" or " [OFF]")
+        btn.BackgroundColor3 = state and Color3.fromRGB(0, 120, 255) or Color3.fromRGB(30, 30, 30)
+        callback(state)
+    end)
+end
+
+-- Funções da Esquerda
+AddToggle("Inf Jump", function(v)
+    _G.InfJ = v
+    UIS.JumpRequest:Connect(function()
+        if _G.InfJ then LP.Character.Humanoid:ChangeState("Jumping") end
+    end)
+end)
+
+AddToggle("X-Ray", function(v)
+    for _, obj in pairs(workspace:GetDescendants()) do
+        if obj:IsA("BasePart") and not obj.Parent:FindFirstChild("Humanoid") then
+            obj.LocalTransparencyModifier = v and 0.75 or 0
+        end
+    end
+end)
+
+AddToggle("ESP Enemy", function(v)
+    _G.ESP = v
+    while _G.ESP do
+        for _, p in pairs(Players:GetPlayers()) do
+            if p ~= LP and p.Character and not p.Character:FindFirstChild("LuckBox") then
+                local b = Instance.new("BoxHandleAdornment", p.Character)
+                b.Name = "LuckBox"; b.AlwaysOnTop = true; b.Adornee = p.Character; b.Size = Vector3.new(4,6,4); b.Color3 = Color3.new(1,0,0); b.Transparency = 0.5
+                local bil = Instance.new("BillboardGui", p.Character)
+                bil.Name = "LuckTag"; bil.Size = UDim2.new(0,200,0,50); bil.AlwaysOnTop = true; bil.StudsOffset = Vector3.new(0,4,0)
+                local l = Instance.new("TextLabel", bil)
+                l.Size = UDim2.new(1,0,1,0); l.BackgroundTransparency = 1; l.TextColor3 = Color3.new(1,0,0); l.TextSize = 22; l.Font = Enum.Font.GothamBold
+                spawn(function()
+                    while b.Parent and _G.ESP do
+                        local d = math.floor((p.Character.HumanoidRootPart.Position - LP.Character.HumanoidRootPart.Position).magnitude)
+                        l.Text = p.Name:upper() .. "\n" .. d .. " STUDS"
+                        task.wait(0.2)
+                    end
+                end)
+            end
+        end
+        if not v then
+            for _, p in pairs(Players:GetPlayers()) do
+                if p.Character:FindFirstChild("LuckBox") then p.Character.LuckBox:Destroy() end
+                if p.Character:FindFirstChild("LuckTag") then p.Character.LuckTag:Destroy() end
+            end
+            break
+        end
+        task.wait(1)
+    end
+end)
+
+AddToggle("Auto Proximity", function(v)
+    _G.AutoP = v
+    game:GetService("ProximityPromptService").PromptButtonHoldBegan:Connect(function(p)
+        if _G.AutoP then fireproximityprompt(p) end
+    end)
+end)
+
+AddToggle("Steal Flor", function(v)
+    if v then 
+        LP.Character.HumanoidRootPart.CFrame *= CFrame.new(0,20,0)
+        local f = Instance.new("BodyVelocity", LP.Character.HumanoidRootPart)
+        f.Name = "LuckF"; f.Velocity = Vector3.new(0,0,0); f.MaxForce = Vector3.new(9e9, 9e9, 9e9)
+    else
+        if LP.Character.HumanoidRootPart:FindFirstChild("LuckF") then LP.Character.HumanoidRootPart.LuckF:Destroy() end
+    end
+end)
+
+-- Botões de Posição
+local SavedCFrame
+local sBtn = Instance.new("TextButton", LeftSide)
+sBtn.Size = UDim2.new(1,-10,0,35); sBtn.Position = UDim2.new(0,0,0,240); sBtn.Text = "Salvar Posição"; sBtn.BackgroundColor3 = Color3.fromRGB(45,45,45); sBtn.TextColor3 = Color3.new(1,1,1)
+sBtn.MouseButton1Click:Connect(function() SavedCFrame = LP.Character.HumanoidRootPart.CFrame end)
+
+local tBtn = Instance.new("TextButton", LeftSide)
+tBtn.Size = UDim2.new(1,-10,0,35); tBtn.Position = UDim2.new(0,0,0,280); tBtn.Text = "TP"; tBtn.BackgroundColor3 = Color3.fromRGB(45,45,45); tBtn.TextColor3 = Color3.new(1,1,1)
+tBtn.MouseButton1Click:Connect(function() if SavedCFrame then LP.Character.HumanoidRootPart.CFrame = SavedCFrame end end)
+
+-- Coluna Direita (Duelos)
+local RightSide = Instance.new("Frame")
+RightSide.Parent = Main
+RightSide.Position = UDim2.new(0, 220, 0, 45)
+RightSide.Size = UDim2.new(0, 320, 0, 295)
+RightSide.BackgroundTransparency = 1
+
+local Search = Instance.new("TextBox")
+Search.Parent = RightSide
+Search.Size = UDim2.new(1, -10, 0, 30)
+Search.PlaceholderText = "Pesquisar Jogadores..."
+Search.BackgroundColor3 = Color3.fromRGB(30,30,30)
+Search.TextColor3 = Color3.new(1,1,1)
+
+local PlayerList = Instance.new("ScrollingFrame")
+PlayerList.Parent = RightSide
+PlayerList.Position = UDim2.new(0, 0, 0, 40)
+PlayerList.Size = UDim2.new(1, -5, 1, -40)
+PlayerList.BackgroundTransparency = 1
+PlayerList.CanvasSize = UDim2.new(0, 0, 5, 0)
+PlayerList.ScrollBarThickness = 4
+
+local function RefreshList(filter)
+    for _, c in pairs(PlayerList:GetChildren()) do c:Destroy() end
+    local count = 0
+    for _, p in pairs(Players:GetPlayers()) do
+        if p ~= LP and (not filter or string.find(p.Name:lower(), filter:lower())) then
+            local pFrame = Instance.new("Frame", PlayerList)
+            pFrame.Size = UDim2.new(1, -10, 0, 60)
+            pFrame.Position = UDim2.new(0, 0, 0, count * 65)
+            pFrame.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+            
+            local img = Instance.new("ImageLabel", pFrame)
+            img.Size = UDim2.new(0, 50, 0, 50)
+            img.Position = UDim2.new(0, 5, 0, 5)
+            img.Image = "rbxthumb://type=AvatarHeadShot&id="..p.UserId.."&w=150&h=150"
+            
+            local name = Instance.new("TextLabel", pFrame)
+            name.Position = UDim2.new(0, 60, 0, 5)
+            name.Text = p.Name; name.TextColor3 = Color3.new(1,1,1); name.BackgroundTransparency = 1; name.TextXAlignment = "Left"
+            
+            local inv = Instance.new("TextButton", pFrame)
+            inv.Size = UDim2.new(0, 100, 0, 25)
+            inv.Position = UDim2.new(1, -110, 0, 30)
+            inv.Text = "Invite to Duel"
+            inv.BackgroundColor3 = Color3.fromRGB(0, 80, 200)
+            inv.TextColor3 = Color3.new(1,1,1)
+            inv.MouseButton1Click:Connect(function()
+                -- Remote de Duelo do Jogo
+                local r = game:GetService("ReplicatedStorage"):FindFirstChild("DuelRemote")
+                if r then r:FireServer(p) end
+            end)
+            count = count + 1
+        end
+    end
+end
+
+RefreshList()
+Search:GetPropertyChangedSignal("Text"):Connect(function() RefreshList(Search.Text) end)
+
